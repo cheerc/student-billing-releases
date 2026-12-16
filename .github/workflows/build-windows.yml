@@ -60,8 +60,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:VERSION -cnotmatch '^v\d{1,6}\.\d{1,6}\.\d{1,6}$') { throw "version must be vMAJOR.MINOR.PATCH (for example v0.3.0), got '$env:VERSION'" }
-          if ($env:SOURCE_REF -cnotmatch '^[A-Za-z0-9._/-]{1,100}$' -or $env:SOURCE_REF.StartsWith('-')) { throw "unsafe source_ref: '$env:SOURCE_REF'" }
+          if ($env:VERSION -cnotmatch '^v\d{1,6}\.\d{1,6}\.\d{1,6}\z') { throw "version must be vMAJOR.MINOR.PATCH (for example v0.3.0), got '$env:VERSION'" }
+          if ($env:SOURCE_REF -cnotmatch '^[A-Za-z0-9._/-]{1,100}\z' -or $env:SOURCE_REF.StartsWith('-')) { throw "unsafe source_ref: '$env:SOURCE_REF'" }
           if ($env:PUBLISH -eq 'true') {
             gh release view $env:VERSION --repo $env:GITHUB_REPOSITORY --json tagName *> $null
             if ($LASTEXITCODE -eq 0) { throw "$env:VERSION is already published in this repo. Use a higher version." }
