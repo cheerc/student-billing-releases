@@ -1,0 +1,65 @@
+name: Set release state
+
+# latest：把某版 pre-release 轉正式並設為 latest。已安裝版本下次啟動（或按「檢查更新」）就會更新到它。
+# prerelease：把某版改回 pre-release（發現壞版時用），尚未更新的人就不會再更新到它。
+# 只能手動觸發（網頁或 `gh workflow run`），只用 github.token 改本 repo 的 Release。
+
+run-name: Set ${{ inputs.version }} to ${{ inputs.state }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版本號 vMAJOR.MINOR.PATCH
+        required: true
+        type: string
+      state:
+        description: latest＝轉正式並設為最新版；prerelease＝改回 pre-release
+        required: true
+        default: latest
+        type: choice
+        options:
+          - latest
+          - prerelease
+
+permissions: {}
+
+concurrency:
+  group: set-release-state
+  cancel-in-progress: false
+
+jobs:
+  set-state:
+    name: Set the release state
+    if: github.repository == 'cheerc/student-billing-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      STATE: ${{ inputs.state }}
+    steps:
+      - name: Change the release
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$ ]]; then
+            echo "::error::version must be vMAJOR.MINOR.PATCH, got '$VERSION'"; exit 1
+          fi
+          zip="StudentBilling-$VERSION-win-x64.zip"
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION" --jq ".assets[] | select(.name == \"$zip\") | .digest")
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::$VERSION has no $zip with a sha256 digest, so nothing was changed."; exit 1
+          fi
+          case "$STATE" in
+            latest) gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest ;;
+            prerelease) gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease ;;
+            *) echo "::error::unknown state '$STATE'"; exit 1 ;;
+          esac
+          state=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION" --jq 'if .prerelease then "pre-release" else "full release" end')
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || echo none)
+          echo "$VERSION is now a $state; the latest release is $latest."
+          if [ "$STATE" = latest ] && [ "$latest" != "$VERSION" ]; then
+            echo "::error::$VERSION did not become the latest release"; exit 1
+          fi
