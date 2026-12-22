@@ -111,7 +111,8 @@ jobs:
 
       - name: Publish as the latest release
         # 這步一成功，已安裝版本下次啟動（或按「檢查更新」）就會更新。帶資產的 gh release create 會先建草稿、
-        # 上傳完才公開，上傳失敗時刪掉草稿，所以不會出現沒有 zip 的正式版。
+        # 上傳完才公開，上傳失敗時刪掉草稿，所以不會出現沒有 zip 的正式版。不加 --latest：建草稿時帶 make_latest 可能
+        # 被 API 拒絕；新公開的正式版預設就是 latest，下面會再確認。
         if: inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,7 +121,7 @@ jobs:
           $zip = '${{ steps.src.outputs.zip }}'
           $name = "StudentBilling-$env:VERSION-win-x64.zip"
           $notes = "Windows 可攜版 $env:VERSION。下載 $name，解壓縮後執行 StudentBilling.exe。`n`n原始碼 commit：$env:SOURCE_SHA"
-          gh release create $env:VERSION $zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $env:VERSION --notes $notes --latest
+          gh release create $env:VERSION $zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $env:VERSION --notes $notes
           if ($LASTEXITCODE -ne 0) { throw "creating the $env:VERSION release failed" }
           # launcher 只接受 API 有帶 sha256 digest 的資產。
           $rel = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:VERSION" | ConvertFrom-Json
