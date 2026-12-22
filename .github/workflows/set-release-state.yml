@@ -1,7 +1,8 @@
 name: Set release state
 
-# latest：把某版 pre-release 轉正式並設為 latest。已安裝版本下次啟動（或按「檢查更新」）就會更新到它。
+# 發佈由 build-windows.yml 直接完成（正式版、latest）；這個 workflow 只在撤回壞版或恢復時用。
 # prerelease：把某版改回 pre-release（發現壞版時用），尚未更新的人就不會再更新到它。
+# latest：把某版 pre-release 轉正式並設為 latest。已安裝版本下次啟動（或按「檢查更新」）就會更新到它。
 # 只能手動觸發（網頁或 `gh workflow run`），只用 github.token 改本 repo 的 Release。
 
 run-name: Set ${{ inputs.version }} to ${{ inputs.state }}
